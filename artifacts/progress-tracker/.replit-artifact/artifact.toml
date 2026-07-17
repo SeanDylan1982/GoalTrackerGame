@@ -1,0 +1,27 @@
+kind = "web"
+previewPath = "/"
+title = "Progress Tracker"
+version = "1.0.0"
+id = "artifacts/progress-tracker"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 24557
+
+[services.development]
+run = "pnpm --filter @workspace/progress-tracker run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/progress-tracker", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/progress-tracker/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "24557"
+BASE_PATH = "/"

@@ -3,20 +3,29 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Gamified activity progress tracker API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: activities
+    description: Activity management
+  - name: sessions
+    description: Session logging
+  - name: achievements
+    description: Achievement tracking
+  - name: profile
+    description: User profile and stats
+  - name: dashboard
+    description: Dashboard and summary data
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +33,232 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /activities:
+    get:
+      operationId: listActivities
+      tags: [activities]
+      summary: List all activities
+      responses:
+        "200":
+          description: List of activities
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Activity"
+    post:
+      operationId: createActivity
+      tags: [activities]
+      summary: Create a new activity
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ActivityInput"
+      responses:
+        "201":
+          description: Created activity
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Activity"
+
+  /activities/{id}:
+    get:
+      operationId: getActivity
+      tags: [activities]
+      summary: Get an activity by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Activity
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Activity"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateActivity
+      tags: [activities]
+      summary: Update an activity
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ActivityUpdate"
+      responses:
+        "200":
+          description: Updated activity
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Activity"
+    delete:
+      operationId: deleteActivity
+      tags: [activities]
+      summary: Delete an activity
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /activities/{id}/stats:
+    get:
+      operationId: getActivityStats
+      tags: [activities]
+      summary: Get stats for a specific activity
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Activity statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActivityStats"
+
+  /sessions:
+    get:
+      operationId: listSessions
+      tags: [sessions]
+      summary: List sessions
+      parameters:
+        - name: activityId
+          in: query
+          required: false
+          schema:
+            type: integer
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: List of sessions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Session"
+    post:
+      operationId: createSession
+      tags: [sessions]
+      summary: Log a new session (awards XP, updates streak)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SessionInput"
+      responses:
+        "201":
+          description: Created session with XP earned and any new achievements
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionResult"
+
+  /sessions/{id}:
+    delete:
+      operationId: deleteSession
+      tags: [sessions]
+      summary: Delete a session
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /achievements:
+    get:
+      operationId: listAchievements
+      tags: [achievements]
+      summary: List all achievements with unlock status
+      responses:
+        "200":
+          description: List of achievements
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Achievement"
+
+  /profile:
+    get:
+      operationId: getProfile
+      tags: [profile]
+      summary: Get user profile with XP, level, and streak
+      responses:
+        "200":
+          description: User profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+    patch:
+      operationId: updateProfile
+      tags: [profile]
+      summary: Update user profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProfileUpdate"
+      responses:
+        "200":
+          description: Updated profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: Get full dashboard summary (XP, level, streak, recent sessions, top activities)
+      responses:
+        "200":
+          description: Dashboard summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
 components:
   schemas:
     HealthStatus:
@@ -31,6 +266,221 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
+    Activity:
+      type: object
+      required: [id, name, icon, unit, color, totalSessions, totalXpEarned, createdAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        icon:
+          type: string
+        unit:
+          type: string
+          description: "Unit label e.g. km, pages, minutes, reps"
+        color:
+          type: string
+          description: "Hex color string"
+        totalSessions:
+          type: integer
+        totalXpEarned:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+
+    ActivityInput:
+      type: object
+      required: [name, icon, unit, color]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        icon:
+          type: string
+        unit:
+          type: string
+        color:
+          type: string
+
+    ActivityUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        icon:
+          type: string
+        unit:
+          type: string
+        color:
+          type: string
+
+    ActivityStats:
+      type: object
+      required: [activityId, totalSessions, totalValue, totalXpEarned, currentStreak, longestStreak, averageValue, recentSessions]
+      properties:
+        activityId:
+          type: integer
+        totalSessions:
+          type: integer
+        totalValue:
+          type: number
+        totalXpEarned:
+          type: integer
+        currentStreak:
+          type: integer
+        longestStreak:
+          type: integer
+        averageValue:
+          type: number
+        recentSessions:
+          type: array
+          items:
+            $ref: "#/components/schemas/Session"
+
+    Session:
+      type: object
+      required: [id, activityId, activityName, activityIcon, activityColor, activityUnit, value, durationMinutes, xpEarned, date, createdAt]
+      properties:
+        id:
+          type: integer
+        activityId:
+          type: integer
+        activityName:
+          type: string
+        activityIcon:
+          type: string
+        activityColor:
+          type: string
+        activityUnit:
+          type: string
+        value:
+          type: number
+          description: "Amount logged (km, pages, reps, etc.)"
+        durationMinutes:
+          type: integer
+        notes:
+          type: ["string", "null"]
+        xpEarned:
+          type: integer
+        date:
+          type: string
+          format: date
+        createdAt:
+          type: string
+          format: date-time
+
+    SessionInput:
+      type: object
+      required: [activityId, value, durationMinutes, date]
+      properties:
+        activityId:
+          type: integer
+        value:
+          type: number
+        durationMinutes:
+          type: integer
+        notes:
+          type: string
+        date:
+          type: string
+          format: date
+
+    SessionResult:
+      type: object
+      required: [session, xpEarned, newLevel, leveledUp, newAchievements, profile]
+      properties:
+        session:
+          $ref: "#/components/schemas/Session"
+        xpEarned:
+          type: integer
+        newLevel:
+          type: integer
+        leveledUp:
+          type: boolean
+        newAchievements:
+          type: array
+          items:
+            $ref: "#/components/schemas/Achievement"
+        profile:
+          $ref: "#/components/schemas/Profile"
+
+    Achievement:
+      type: object
+      required: [id, name, description, icon, xpReward, category, unlockedAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: string
+        icon:
+          type: string
+        xpReward:
+          type: integer
+        category:
+          type: string
+          description: "streak, milestone, dedication, consistency"
+        unlockedAt:
+          type: ["string", "null"]
+          format: date-time
+
+    Profile:
+      type: object
+      required: [id, displayName, totalXp, level, xpToNextLevel, xpInCurrentLevel, currentStreak, longestStreak, totalSessions, lastSessionDate]
+      properties:
+        id:
+          type: integer
+        displayName:
+          type: string
+        totalXp:
+          type: integer
+        level:
+          type: integer
+        xpToNextLevel:
+          type: integer
+        xpInCurrentLevel:
+          type: integer
+        currentStreak:
+          type: integer
+        longestStreak:
+          type: integer
+        totalSessions:
+          type: integer
+        lastSessionDate:
+          type: ["string", "null"]
+          format: date
+
+    ProfileUpdate:
+      type: object
+      properties:
+        displayName:
+          type: string
+          minLength: 1
+
+    DashboardSummary:
+      type: object
+      required: [profile, recentSessions, topActivities, weeklyXp, unlockedAchievementsCount, totalAchievementsCount]
+      properties:
+        profile:
+          $ref: "#/components/schemas/Profile"
+        recentSessions:
+          type: array
+          items:
+            $ref: "#/components/schemas/Session"
+        topActivities:
+          type: array
+          items:
+            $ref: "#/components/schemas/Activity"
+        weeklyXp:
+          type: integer
+          description: "XP earned this week"
+        unlockedAchievementsCount:
+          type: integer
+        totalAchievementsCount:
+          type: integer

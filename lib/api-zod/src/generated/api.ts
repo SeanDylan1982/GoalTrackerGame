@@ -294,6 +294,78 @@ export const UpdateProfileResponse = zod.object({
 
 
 /**
+ * @summary List pre-made suggested goal templates
+ */
+export const ListGoalTemplatesResponseItem = zod.object({
+  "title": zod.string(),
+  "description": zod.string(),
+  "icon": zod.string(),
+  "targetType": zod.string().describe('streak_days | total_sessions | total_xp'),
+  "targetValue": zod.number(),
+  "period": zod.string().describe('weekly | monthly | all_time'),
+  "category": zod.string().describe('consistency | volume | dedication'),
+  "difficulty": zod.string().describe('beginner | intermediate | advanced')
+})
+export const ListGoalTemplatesResponse = zod.array(ListGoalTemplatesResponseItem)
+
+
+/**
+ * @summary List adopted goals with live progress
+ */
+export const ListGoalsResponseItem = zod.object({
+  "id": zod.number(),
+  "title": zod.string(),
+  "description": zod.string(),
+  "icon": zod.string(),
+  "targetType": zod.string(),
+  "targetValue": zod.number(),
+  "period": zod.string(),
+  "status": zod.string().describe('active | completed'),
+  "progress": zod.number().describe('0-1 fraction of completion'),
+  "current": zod.number().describe('Current value toward the target'),
+  "adoptedAt": zod.coerce.date()
+})
+export const ListGoalsResponse = zod.array(ListGoalsResponseItem)
+
+
+/**
+ * @summary Adopt a goal template
+ */
+export const AdoptGoalBody = zod.object({
+  "title": zod.string(),
+  "description": zod.string(),
+  "icon": zod.string(),
+  "targetType": zod.string(),
+  "targetValue": zod.number(),
+  "period": zod.string()
+})
+
+export const AdoptGoalResponse = zod.object({
+  "id": zod.number(),
+  "title": zod.string(),
+  "description": zod.string(),
+  "icon": zod.string(),
+  "targetType": zod.string(),
+  "targetValue": zod.number(),
+  "period": zod.string(),
+  "status": zod.string().describe('active | completed'),
+  "progress": zod.number().describe('0-1 fraction of completion'),
+  "current": zod.number().describe('Current value toward the target'),
+  "adoptedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Remove an adopted goal
+ */
+export const DeleteGoalParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const DeleteGoalResponse = zod.void()
+
+
+/**
  * @summary Get full dashboard summary (XP, level, streak, recent sessions, top activities)
  */
 export const GetDashboardSummaryResponse = zod.object({

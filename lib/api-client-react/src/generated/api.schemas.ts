@@ -114,6 +114,47 @@ export interface ProfileUpdate {
   displayName?: string;
 }
 
+export interface GoalTemplate {
+  title: string;
+  description: string;
+  icon: string;
+  /** streak_days | total_sessions | total_xp */
+  targetType: string;
+  targetValue: number;
+  /** weekly | monthly | all_time */
+  period: string;
+  /** consistency | volume | dedication */
+  category: string;
+  /** beginner | intermediate | advanced */
+  difficulty: string;
+}
+
+export interface GoalInput {
+  title: string;
+  description: string;
+  icon: string;
+  targetType: string;
+  targetValue: number;
+  period: string;
+}
+
+export interface Goal {
+  id: number;
+  title: string;
+  description: string;
+  icon: string;
+  targetType: string;
+  targetValue: number;
+  period: string;
+  /** active | completed */
+  status: string;
+  /** 0-1 fraction of completion */
+  progress: number;
+  /** Current value toward the target */
+  current: number;
+  adoptedAt: string;
+}
+
 export interface DashboardSummary {
   profile: Profile;
   recentSessions: Session[];

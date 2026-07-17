@@ -20,6 +20,8 @@ tags:
     description: User profile and stats
   - name: dashboard
     description: Dashboard and summary data
+  - name: goals
+    description: Goal templates and adopted goals
 paths:
   /healthz:
     get:
@@ -246,6 +248,68 @@ paths:
               schema:
                 $ref: "#/components/schemas/Profile"
 
+  /goals/templates:
+    get:
+      operationId: listGoalTemplates
+      tags: [goals]
+      summary: List pre-made suggested goal templates
+      responses:
+        "200":
+          description: List of goal templates
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GoalTemplate"
+
+  /goals:
+    get:
+      operationId: listGoals
+      tags: [goals]
+      summary: List adopted goals with live progress
+      responses:
+        "200":
+          description: List of active goals
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Goal"
+    post:
+      operationId: adoptGoal
+      tags: [goals]
+      summary: Adopt a goal template
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GoalInput"
+      responses:
+        "201":
+          description: Goal adopted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Goal"
+
+  /goals/{id}:
+    delete:
+      operationId: deleteGoal
+      tags: [goals]
+      summary: Remove an adopted goal
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Goal removed
+
   /dashboard/summary:
     get:
       operationId: getDashboardSummary
@@ -462,6 +526,79 @@ components:
         displayName:
           type: string
           minLength: 1
+
+    GoalTemplate:
+      type: object
+      required: [title, description, icon, targetType, targetValue, period, category, difficulty]
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        icon:
+          type: string
+        targetType:
+          type: string
+          description: "streak_days | total_sessions | total_xp"
+        targetValue:
+          type: integer
+        period:
+          type: string
+          description: "weekly | monthly | all_time"
+        category:
+          type: string
+          description: "consistency | volume | dedication"
+        difficulty:
+          type: string
+          description: "beginner | intermediate | advanced"
+
+    GoalInput:
+      type: object
+      required: [title, description, icon, targetType, targetValue, period]
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        icon:
+          type: string
+        targetType:
+          type: string
+        targetValue:
+          type: integer
+        period:
+          type: string
+
+    Goal:
+      type: object
+      required: [id, title, description, icon, targetType, targetValue, period, status, progress, current, adoptedAt]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+        icon:
+          type: string
+        targetType:
+          type: string
+        targetValue:
+          type: integer
+        period:
+          type: string
+        status:
+          type: string
+          description: "active | completed"
+        progress:
+          type: number
+          description: "0-1 fraction of completion"
+        current:
+          type: number
+          description: "Current value toward the target"
+        adoptedAt:
+          type: string
+          format: date-time
 
     DashboardSummary:
       type: object

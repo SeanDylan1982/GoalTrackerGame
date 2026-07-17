@@ -11,6 +11,7 @@ import Activities from '@/pages/activities';
 import ActivityDetail from '@/pages/activity-detail';
 import LogSession from '@/pages/log-session';
 import Achievements from '@/pages/achievements';
+import Goals from '@/pages/goals';
 import Profile from '@/pages/profile';
 import NotFound from '@/pages/not-found';
 
@@ -25,6 +26,7 @@ function Router() {
         <Route path="/activities/:id" component={ActivityDetail} />
         <Route path="/log" component={LogSession} />
         <Route path="/achievements" component={Achievements} />
+        <Route path="/goals" component={Goals} />
         <Route path="/profile" component={Profile} />
         <Route component={NotFound} />
       </Switch>

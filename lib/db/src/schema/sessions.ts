@@ -1,9 +1,10 @@
-import { pgTable, text, serial, integer, numeric, date, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, numeric, date, timestamp, varchar } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
-export const sessionsTable = pgTable("sessions", {
+export const sessionsTable = pgTable("activity_sessions", {
   id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().default("__legacy__"),
   activityId: integer("activity_id").notNull(),
   value: numeric("value", { precision: 10, scale: 2 }).notNull(),
   durationMinutes: integer("duration_minutes").notNull(),
@@ -15,6 +16,7 @@ export const sessionsTable = pgTable("sessions", {
 
 export const insertSessionSchema = createInsertSchema(sessionsTable).omit({
   id: true,
+  userId: true,
   xpEarned: true,
   createdAt: true,
 });

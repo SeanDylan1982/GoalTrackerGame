@@ -1,4 +1,4 @@
-import { pgTable, text, serial, integer, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, timestamp, varchar } from "drizzle-orm/pg-core";
 
 export const achievementsTable = pgTable("achievements", {
   id: serial("id").primaryKey(),
@@ -7,13 +7,13 @@ export const achievementsTable = pgTable("achievements", {
   icon: text("icon").notNull(),
   xpReward: integer("xp_reward").notNull().default(50),
   category: text("category").notNull().default("milestone"),
-  // Internal fields for checking
   requirementType: text("requirement_type").notNull(), // 'sessions', 'streak', 'xp', 'activities'
   requirementThreshold: integer("requirement_threshold").notNull(),
 });
 
 export const userAchievementsTable = pgTable("user_achievements", {
   id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().default("__legacy__"),
   achievementId: integer("achievement_id").notNull(),
   unlockedAt: timestamp("unlocked_at", { withTimezone: true }).notNull().defaultNow(),
 });

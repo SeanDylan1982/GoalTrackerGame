@@ -22,6 +22,10 @@ tags:
     description: Dashboard and summary data
   - name: goals
     description: Goal templates and adopted goals
+  - name: auth
+    description: Authentication
+  - name: community
+    description: Community — friends, social feed, notice boards, messages
 paths:
   /healthz:
     get:
@@ -322,6 +326,498 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/DashboardSummary"
+
+  /auth/user:
+    get:
+      tags: [auth]
+      operationId: getCurrentAuthUser
+      summary: Get currently authenticated user
+      responses:
+        "200":
+          description: Auth status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthUserEnvelope"
+
+  /login:
+    get:
+      tags: [auth]
+      operationId: beginBrowserLogin
+      summary: Start OIDC login
+      parameters:
+        - name: returnTo
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "302":
+          description: Redirect
+
+  /callback:
+    get:
+      tags: [auth]
+      operationId: handleBrowserLoginCallback
+      summary: OIDC callback
+      responses:
+        "302":
+          description: Redirect after login
+
+  /logout:
+    get:
+      tags: [auth]
+      operationId: logoutBrowserSession
+      summary: Clear session and OIDC logout
+      parameters:
+        - name: returnTo
+          in: query
+          required: false
+          schema:
+            type: string
+            default: /
+      responses:
+        "302":
+          description: Redirect after logout
+
+  /mobile-auth/token-exchange:
+    post:
+      tags: [auth]
+      operationId: exchangeMobileAuthorizationCode
+      summary: Exchange mobile OIDC code for session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MobileTokenExchangeRequest"
+      responses:
+        "200":
+          description: Session created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MobileTokenExchangeSuccess"
+
+  /mobile-auth/logout:
+    post:
+      tags: [auth]
+      operationId: logoutMobileSession
+      summary: Delete mobile session
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MobileLogoutSuccess"
+
+  /community/users/search:
+    get:
+      tags: [community]
+      operationId: searchUsers
+      summary: Search users by name
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Matching users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/UserSummary"
+
+  /community/friends:
+    get:
+      tags: [community]
+      operationId: listFriends
+      summary: List accepted friends
+      responses:
+        "200":
+          description: Friends list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/UserSummary"
+
+  /community/friends/requests:
+    get:
+      tags: [community]
+      operationId: listFriendRequests
+      summary: Pending incoming friend requests
+      responses:
+        "200":
+          description: Requests
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FriendRequest"
+    post:
+      tags: [community]
+      operationId: sendFriendRequest
+      summary: Send a friend request
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SendFriendRequestBody"
+      responses:
+        "201":
+          description: Request sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FriendRequest"
+
+  /community/friends/requests/{id}/accept:
+    post:
+      tags: [community]
+      operationId: acceptFriendRequest
+      summary: Accept a friend request
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Accepted
+
+  /community/friends/requests/{id}/decline:
+    post:
+      tags: [community]
+      operationId: declineFriendRequest
+      summary: Decline a friend request
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Declined
+
+  /community/friends/{userId}:
+    delete:
+      tags: [community]
+      operationId: unfriend
+      summary: Remove a friend
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Removed
+
+  /community/feed:
+    get:
+      tags: [community]
+      operationId: getFeed
+      summary: Social feed (my posts + friends' posts)
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 30
+      responses:
+        "200":
+          description: Feed posts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FeedPost"
+    post:
+      tags: [community]
+      operationId: createFeedPost
+      summary: Create a feed post
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateFeedPostBody"
+      responses:
+        "201":
+          description: Post created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FeedPost"
+
+  /community/feed/{id}/react:
+    post:
+      tags: [community]
+      operationId: reactToPost
+      summary: Toggle a reaction on a post
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReactToPostBody"
+      responses:
+        "200":
+          description: Reaction toggled
+
+  /community/feed/{id}:
+    delete:
+      tags: [community]
+      operationId: deleteFeedPost
+      summary: Delete my feed post
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /community/boards:
+    get:
+      tags: [community]
+      operationId: listBoards
+      summary: List notice boards
+      responses:
+        "200":
+          description: Boards
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Board"
+    post:
+      tags: [community]
+      operationId: createBoard
+      summary: Create a notice board
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateBoardBody"
+      responses:
+        "201":
+          description: Board created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Board"
+
+  /community/boards/{id}:
+    get:
+      tags: [community]
+      operationId: getBoard
+      summary: Get board details
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Board
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Board"
+
+  /community/boards/{id}/join:
+    post:
+      tags: [community]
+      operationId: joinBoard
+      summary: Join a notice board
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Joined
+
+  /community/boards/{id}/leave:
+    post:
+      tags: [community]
+      operationId: leaveBoard
+      summary: Leave a notice board
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Left
+
+  /community/boards/{id}/posts:
+    get:
+      tags: [community]
+      operationId: getBoardPosts
+      summary: Get posts in a board
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Board posts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BoardPost"
+    post:
+      tags: [community]
+      operationId: createBoardPost
+      summary: Create a post in a board
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateBoardPostBody"
+      responses:
+        "201":
+          description: Post created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BoardPost"
+
+  /community/boards/{id}/posts/{postId}:
+    delete:
+      tags: [community]
+      operationId: deleteBoardPost
+      summary: Delete a board post
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: postId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /community/messages:
+    get:
+      tags: [community]
+      operationId: listMessageThreads
+      summary: List DM threads
+      responses:
+        "200":
+          description: Threads
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MessageThread"
+
+  /community/messages/{userId}:
+    get:
+      tags: [community]
+      operationId: getConversation
+      summary: Get conversation with a user
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Messages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DirectMessage"
+    post:
+      tags: [community]
+      operationId: sendMessage
+      summary: Send a direct message
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SendMessageBody"
+      responses:
+        "201":
+          description: Sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DirectMessage"
+
+  /community/messages/{userId}/read:
+    post:
+      tags: [community]
+      operationId: markMessagesRead
+      summary: Mark conversation as read
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Marked read
 
 components:
   schemas:
@@ -671,3 +1167,263 @@ components:
           type: integer
         totalAchievementsCount:
           type: integer
+
+    AuthUser:
+      type: object
+      required: [id]
+      properties:
+        id:
+          type: string
+        email:
+          type: ["string", "null"]
+        firstName:
+          type: ["string", "null"]
+        lastName:
+          type: ["string", "null"]
+        profileImageUrl:
+          type: ["string", "null"]
+
+    AuthUserEnvelope:
+      type: object
+      required: [user]
+      properties:
+        user:
+          oneOf:
+            - $ref: "#/components/schemas/AuthUser"
+            - type: "null"
+
+    MobileTokenExchangeRequest:
+      type: object
+      required: [code, state, codeVerifier, redirectUri]
+      properties:
+        code:
+          type: string
+        state:
+          type: string
+        codeVerifier:
+          type: string
+        nonce:
+          type: ["string", "null"]
+        redirectUri:
+          type: string
+
+    MobileTokenExchangeSuccess:
+      type: object
+      required: [token]
+      properties:
+        token:
+          type: string
+
+    MobileLogoutSuccess:
+      type: object
+      required: [success]
+      properties:
+        success:
+          type: boolean
+
+    UserSummary:
+      type: object
+      required: [id, displayName, level, totalXp]
+      properties:
+        id:
+          type: string
+        firstName:
+          type: ["string", "null"]
+        lastName:
+          type: ["string", "null"]
+        profileImageUrl:
+          type: ["string", "null"]
+        displayName:
+          type: string
+        level:
+          type: integer
+        totalXp:
+          type: integer
+
+    FriendRequest:
+      type: object
+      required: [id, requesterId, receiverId, status, createdAt]
+      properties:
+        id:
+          type: integer
+        requesterId:
+          type: string
+        receiverId:
+          type: string
+        status:
+          type: string
+        requester:
+          $ref: "#/components/schemas/UserSummary"
+        createdAt:
+          type: string
+          format: date-time
+
+    SendFriendRequestBody:
+      type: object
+      required: [userId]
+      properties:
+        userId:
+          type: string
+
+    FeedPost:
+      type: object
+      required: [id, userId, type, content, createdAt]
+      properties:
+        id:
+          type: integer
+        userId:
+          type: string
+        type:
+          type: string
+        content:
+          type: string
+        entityId:
+          type: ["integer", "null"]
+        entityData:
+          type: ["string", "null"]
+        user:
+          $ref: "#/components/schemas/UserSummary"
+        reactions:
+          type: array
+          items:
+            type: object
+            required: [reaction, count, reacted]
+            properties:
+              reaction:
+                type: string
+              count:
+                type: integer
+              reacted:
+                type: boolean
+        createdAt:
+          type: string
+          format: date-time
+
+    CreateFeedPostBody:
+      type: object
+      required: [content]
+      properties:
+        content:
+          type: string
+        type:
+          type: string
+          default: post
+        entityId:
+          type: integer
+        entityData:
+          type: string
+
+    ReactToPostBody:
+      type: object
+      required: [reaction]
+      properties:
+        reaction:
+          type: string
+
+    Board:
+      type: object
+      required: [id, name, description, icon, createdBy, isPublic, memberCount, isMember, createdAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: string
+        icon:
+          type: string
+        createdBy:
+          type: string
+        isPublic:
+          type: boolean
+        memberCount:
+          type: integer
+        isMember:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+
+    CreateBoardBody:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+          default: ""
+        icon:
+          type: string
+          default: "📋"
+        isPublic:
+          type: boolean
+          default: true
+
+    BoardPost:
+      type: object
+      required: [id, boardId, userId, title, content, createdAt]
+      properties:
+        id:
+          type: integer
+        boardId:
+          type: integer
+        userId:
+          type: string
+        title:
+          type: string
+        content:
+          type: string
+        user:
+          $ref: "#/components/schemas/UserSummary"
+        createdAt:
+          type: string
+          format: date-time
+
+    CreateBoardPostBody:
+      type: object
+      required: [title, content]
+      properties:
+        title:
+          type: string
+        content:
+          type: string
+
+    DirectMessage:
+      type: object
+      required: [id, senderId, receiverId, content, createdAt]
+      properties:
+        id:
+          type: integer
+        senderId:
+          type: string
+        receiverId:
+          type: string
+        content:
+          type: string
+        readAt:
+          type: ["string", "null"]
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+
+    MessageThread:
+      type: object
+      required: [userId, user, unreadCount]
+      properties:
+        userId:
+          type: string
+        user:
+          $ref: "#/components/schemas/UserSummary"
+        lastMessage:
+          $ref: "#/components/schemas/DirectMessage"
+        unreadCount:
+          type: integer
+
+    SendMessageBody:
+      type: object
+      required: [content]
+      properties:
+        content:
+          type: string

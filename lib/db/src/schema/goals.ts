@@ -1,7 +1,8 @@
-import { pgTable, text, serial, integer, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, timestamp, varchar } from "drizzle-orm/pg-core";
 
 export const goalsTable = pgTable("goals", {
   id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().default("__legacy__"),
   title: text("title").notNull(),
   description: text("description").notNull(),
   icon: text("icon").notNull(),

@@ -205,8 +205,169 @@ export interface DashboardSummary {
   totalAchievementsCount: number;
 }
 
+export interface AuthUser {
+  id: string;
+  /** @nullable */
+  email?: string | null;
+  /** @nullable */
+  firstName?: string | null;
+  /** @nullable */
+  lastName?: string | null;
+  /** @nullable */
+  profileImageUrl?: string | null;
+}
+
+export interface AuthUserEnvelope {
+  user: AuthUser | null;
+}
+
+export interface MobileTokenExchangeRequest {
+  code: string;
+  state: string;
+  codeVerifier: string;
+  /** @nullable */
+  nonce?: string | null;
+  redirectUri: string;
+}
+
+export interface MobileTokenExchangeSuccess {
+  token: string;
+}
+
+export interface MobileLogoutSuccess {
+  success: boolean;
+}
+
+export interface UserSummary {
+  id: string;
+  /** @nullable */
+  firstName?: string | null;
+  /** @nullable */
+  lastName?: string | null;
+  /** @nullable */
+  profileImageUrl?: string | null;
+  displayName: string;
+  level: number;
+  totalXp: number;
+}
+
+export interface FriendRequest {
+  id: number;
+  requesterId: string;
+  receiverId: string;
+  status: string;
+  requester?: UserSummary;
+  createdAt: string;
+}
+
+export interface SendFriendRequestBody {
+  userId: string;
+}
+
+export type FeedPostReactionsItem = {
+  reaction: string;
+  count: number;
+  reacted: boolean;
+};
+
+export interface FeedPost {
+  id: number;
+  userId: string;
+  type: string;
+  content: string;
+  /** @nullable */
+  entityId?: number | null;
+  /** @nullable */
+  entityData?: string | null;
+  user?: UserSummary;
+  reactions?: FeedPostReactionsItem[];
+  createdAt: string;
+}
+
+export interface CreateFeedPostBody {
+  content: string;
+  type?: string;
+  entityId?: number;
+  entityData?: string;
+}
+
+export interface ReactToPostBody {
+  reaction: string;
+}
+
+export interface Board {
+  id: number;
+  name: string;
+  description: string;
+  icon: string;
+  createdBy: string;
+  isPublic: boolean;
+  memberCount: number;
+  isMember: boolean;
+  createdAt: string;
+}
+
+export interface CreateBoardBody {
+  name: string;
+  description?: string;
+  icon?: string;
+  isPublic?: boolean;
+}
+
+export interface BoardPost {
+  id: number;
+  boardId: number;
+  userId: string;
+  title: string;
+  content: string;
+  user?: UserSummary;
+  createdAt: string;
+}
+
+export interface CreateBoardPostBody {
+  title: string;
+  content: string;
+}
+
+export interface DirectMessage {
+  id: number;
+  senderId: string;
+  receiverId: string;
+  content: string;
+  /** @nullable */
+  readAt?: string | null;
+  createdAt: string;
+}
+
+export interface MessageThread {
+  userId: string;
+  user: UserSummary;
+  lastMessage?: DirectMessage;
+  unreadCount: number;
+}
+
+export interface SendMessageBody {
+  content: string;
+}
+
 export type ListSessionsParams = {
 activityId?: number;
+limit?: number;
+};
+
+export type BeginBrowserLoginParams = {
+returnTo?: string;
+};
+
+export type LogoutBrowserSessionParams = {
+returnTo?: string;
+};
+
+export type SearchUsersParams = {
+q: string;
+};
+
+export type GetFeedParams = {
 limit?: number;
 };
 

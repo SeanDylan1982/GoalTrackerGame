@@ -428,3 +428,505 @@ export const GetDashboardSummaryResponse = zod.object({
 })
 
 
+/**
+ * @summary Get currently authenticated user
+ */
+export const GetCurrentAuthUserResponse = zod.object({
+  "user": zod.union([zod.object({
+  "id": zod.string(),
+  "email": zod.string().nullish(),
+  "firstName": zod.string().nullish(),
+  "lastName": zod.string().nullish(),
+  "profileImageUrl": zod.string().nullish()
+}),zod.null()])
+})
+
+
+/**
+ * @summary Start OIDC login
+ */
+export const BeginBrowserLoginQueryParams = zod.object({
+  "returnTo": zod.coerce.string().optional()
+})
+
+export const BeginBrowserLoginResponse = zod.void()
+
+
+/**
+ * @summary OIDC callback
+ */
+export const HandleBrowserLoginCallbackResponse = zod.void()
+
+
+/**
+ * @summary Clear session and OIDC logout
+ */
+export const logoutBrowserSessionQueryReturnToDefault = `/`;
+
+export const LogoutBrowserSessionQueryParams = zod.object({
+  "returnTo": zod.coerce.string().default(logoutBrowserSessionQueryReturnToDefault)
+})
+
+export const LogoutBrowserSessionResponse = zod.void()
+
+
+/**
+ * @summary Exchange mobile OIDC code for session
+ */
+export const ExchangeMobileAuthorizationCodeBody = zod.object({
+  "code": zod.string(),
+  "state": zod.string(),
+  "codeVerifier": zod.string(),
+  "nonce": zod.string().nullish(),
+  "redirectUri": zod.string()
+})
+
+export const ExchangeMobileAuthorizationCodeResponse = zod.object({
+  "token": zod.string()
+})
+
+
+/**
+ * @summary Delete mobile session
+ */
+export const LogoutMobileSessionResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * @summary Search users by name
+ */
+export const SearchUsersQueryParams = zod.object({
+  "q": zod.coerce.string()
+})
+
+export const SearchUsersResponseItem = zod.object({
+  "id": zod.string(),
+  "firstName": zod.string().nullish(),
+  "lastName": zod.string().nullish(),
+  "profileImageUrl": zod.string().nullish(),
+  "displayName": zod.string(),
+  "level": zod.number(),
+  "totalXp": zod.number()
+})
+export const SearchUsersResponse = zod.array(SearchUsersResponseItem)
+
+
+/**
+ * @summary List accepted friends
+ */
+export const ListFriendsResponseItem = zod.object({
+  "id": zod.string(),
+  "firstName": zod.string().nullish(),
+  "lastName": zod.string().nullish(),
+  "profileImageUrl": zod.string().nullish(),
+  "displayName": zod.string(),
+  "level": zod.number(),
+  "totalXp": zod.number()
+})
+export const ListFriendsResponse = zod.array(ListFriendsResponseItem)
+
+
+/**
+ * @summary Pending incoming friend requests
+ */
+export const ListFriendRequestsResponseItem = zod.object({
+  "id": zod.number(),
+  "requesterId": zod.string(),
+  "receiverId": zod.string(),
+  "status": zod.string(),
+  "requester": zod.object({
+  "id": zod.string(),
+  "firstName": zod.string().nullish(),
+  "lastName": zod.string().nullish(),
+  "profileImageUrl": zod.string().nullish(),
+  "displayName": zod.string(),
+  "level": zod.number(),
+  "totalXp": zod.number()
+}).optional(),
+  "createdAt": zod.coerce.date()
+})
+export const ListFriendRequestsResponse = zod.array(ListFriendRequestsResponseItem)
+
+
+/**
+ * @summary Send a friend request
+ */
+export const SendFriendRequestBody = zod.object({
+  "userId": zod.string()
+})
+
+export const SendFriendRequestResponse = zod.object({
+  "id": zod.number(),
+  "requesterId": zod.string(),
+  "receiverId": zod.string(),
+  "status": zod.string(),
+  "requester": zod.object({
+  "id": zod.string(),
+  "firstName": zod.string().nullish(),
+  "lastName": zod.string().nullish(),
+  "profileImageUrl": zod.string().nullish(),
+  "displayName": zod.string(),
+  "level": zod.number(),
+  "totalXp": zod.number()
+}).optional(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Accept a friend request
+ */
+export const AcceptFriendRequestParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const AcceptFriendRequestResponse = zod.unknown()
+
+
+/**
+ * @summary Decline a friend request
+ */
+export const DeclineFriendRequestParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const DeclineFriendRequestResponse = zod.unknown()
+
+
+/**
+ * @summary Remove a friend
+ */
+export const UnfriendParams = zod.object({
+  "userId": zod.coerce.string()
+})
+
+export const UnfriendResponse = zod.void()
+
+
+/**
+ * @summary Social feed (my posts + friends' posts)
+ */
+export const getFeedQueryLimitDefault = 30;
+
+export const GetFeedQueryParams = zod.object({
+  "limit": zod.coerce.number().default(getFeedQueryLimitDefault)
+})
+
+export const GetFeedResponseItem = zod.object({
+  "id": zod.number(),
+  "userId": zod.string(),
+  "type": zod.string(),
+  "content": zod.string(),
+  "entityId": zod.number().nullish(),
+  "entityData": zod.string().nullish(),
+  "user": zod.object({
+  "id": zod.string(),
+  "firstName": zod.string().nullish(),
+  "lastName": zod.string().nullish(),
+  "profileImageUrl": zod.string().nullish(),
+  "displayName": zod.string(),
+  "level": zod.number(),
+  "totalXp": zod.number()
+}).optional(),
+  "reactions": zod.array(zod.object({
+  "reaction": zod.string(),
+  "count": zod.number(),
+  "reacted": zod.boolean()
+})).optional(),
+  "createdAt": zod.coerce.date()
+})
+export const GetFeedResponse = zod.array(GetFeedResponseItem)
+
+
+/**
+ * @summary Create a feed post
+ */
+export const createFeedPostBodyTypeDefault = `post`;
+
+export const CreateFeedPostBody = zod.object({
+  "content": zod.string(),
+  "type": zod.string().default(createFeedPostBodyTypeDefault),
+  "entityId": zod.number().optional(),
+  "entityData": zod.string().optional()
+})
+
+export const CreateFeedPostResponse = zod.object({
+  "id": zod.number(),
+  "userId": zod.string(),
+  "type": zod.string(),
+  "content": zod.string(),
+  "entityId": zod.number().nullish(),
+  "entityData": zod.string().nullish(),
+  "user": zod.object({
+  "id": zod.string(),
+  "firstName": zod.string().nullish(),
+  "lastName": zod.string().nullish(),
+  "profileImageUrl": zod.string().nullish(),
+  "displayName": zod.string(),
+  "level": zod.number(),
+  "totalXp": zod.number()
+}).optional(),
+  "reactions": zod.array(zod.object({
+  "reaction": zod.string(),
+  "count": zod.number(),
+  "reacted": zod.boolean()
+})).optional(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Toggle a reaction on a post
+ */
+export const ReactToPostParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const ReactToPostBody = zod.object({
+  "reaction": zod.string()
+})
+
+export const ReactToPostResponse = zod.unknown()
+
+
+/**
+ * @summary Delete my feed post
+ */
+export const DeleteFeedPostParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const DeleteFeedPostResponse = zod.void()
+
+
+/**
+ * @summary List notice boards
+ */
+export const ListBoardsResponseItem = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "description": zod.string(),
+  "icon": zod.string(),
+  "createdBy": zod.string(),
+  "isPublic": zod.boolean(),
+  "memberCount": zod.number(),
+  "isMember": zod.boolean(),
+  "createdAt": zod.coerce.date()
+})
+export const ListBoardsResponse = zod.array(ListBoardsResponseItem)
+
+
+/**
+ * @summary Create a notice board
+ */
+export const createBoardBodyDescriptionDefault = ``;
+export const createBoardBodyIconDefault = `\uD83D\uDCCB`;
+export const createBoardBodyIsPublicDefault = true;
+
+export const CreateBoardBody = zod.object({
+  "name": zod.string(),
+  "description": zod.string().default(createBoardBodyDescriptionDefault),
+  "icon": zod.string().default(createBoardBodyIconDefault),
+  "isPublic": zod.boolean().default(createBoardBodyIsPublicDefault)
+})
+
+export const CreateBoardResponse = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "description": zod.string(),
+  "icon": zod.string(),
+  "createdBy": zod.string(),
+  "isPublic": zod.boolean(),
+  "memberCount": zod.number(),
+  "isMember": zod.boolean(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Get board details
+ */
+export const GetBoardParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const GetBoardResponse = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "description": zod.string(),
+  "icon": zod.string(),
+  "createdBy": zod.string(),
+  "isPublic": zod.boolean(),
+  "memberCount": zod.number(),
+  "isMember": zod.boolean(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Join a notice board
+ */
+export const JoinBoardParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const JoinBoardResponse = zod.unknown()
+
+
+/**
+ * @summary Leave a notice board
+ */
+export const LeaveBoardParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const LeaveBoardResponse = zod.unknown()
+
+
+/**
+ * @summary Get posts in a board
+ */
+export const GetBoardPostsParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const GetBoardPostsResponseItem = zod.object({
+  "id": zod.number(),
+  "boardId": zod.number(),
+  "userId": zod.string(),
+  "title": zod.string(),
+  "content": zod.string(),
+  "user": zod.object({
+  "id": zod.string(),
+  "firstName": zod.string().nullish(),
+  "lastName": zod.string().nullish(),
+  "profileImageUrl": zod.string().nullish(),
+  "displayName": zod.string(),
+  "level": zod.number(),
+  "totalXp": zod.number()
+}).optional(),
+  "createdAt": zod.coerce.date()
+})
+export const GetBoardPostsResponse = zod.array(GetBoardPostsResponseItem)
+
+
+/**
+ * @summary Create a post in a board
+ */
+export const CreateBoardPostParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const CreateBoardPostBody = zod.object({
+  "title": zod.string(),
+  "content": zod.string()
+})
+
+export const CreateBoardPostResponse = zod.object({
+  "id": zod.number(),
+  "boardId": zod.number(),
+  "userId": zod.string(),
+  "title": zod.string(),
+  "content": zod.string(),
+  "user": zod.object({
+  "id": zod.string(),
+  "firstName": zod.string().nullish(),
+  "lastName": zod.string().nullish(),
+  "profileImageUrl": zod.string().nullish(),
+  "displayName": zod.string(),
+  "level": zod.number(),
+  "totalXp": zod.number()
+}).optional(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Delete a board post
+ */
+export const DeleteBoardPostParams = zod.object({
+  "id": zod.coerce.number(),
+  "postId": zod.coerce.number()
+})
+
+export const DeleteBoardPostResponse = zod.void()
+
+
+/**
+ * @summary List DM threads
+ */
+export const ListMessageThreadsResponseItem = zod.object({
+  "userId": zod.string(),
+  "user": zod.object({
+  "id": zod.string(),
+  "firstName": zod.string().nullish(),
+  "lastName": zod.string().nullish(),
+  "profileImageUrl": zod.string().nullish(),
+  "displayName": zod.string(),
+  "level": zod.number(),
+  "totalXp": zod.number()
+}),
+  "lastMessage": zod.object({
+  "id": zod.number(),
+  "senderId": zod.string(),
+  "receiverId": zod.string(),
+  "content": zod.string(),
+  "readAt": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date()
+}).optional(),
+  "unreadCount": zod.number()
+})
+export const ListMessageThreadsResponse = zod.array(ListMessageThreadsResponseItem)
+
+
+/**
+ * @summary Get conversation with a user
+ */
+export const GetConversationParams = zod.object({
+  "userId": zod.coerce.string()
+})
+
+export const GetConversationResponseItem = zod.object({
+  "id": zod.number(),
+  "senderId": zod.string(),
+  "receiverId": zod.string(),
+  "content": zod.string(),
+  "readAt": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date()
+})
+export const GetConversationResponse = zod.array(GetConversationResponseItem)
+
+
+/**
+ * @summary Send a direct message
+ */
+export const SendMessageParams = zod.object({
+  "userId": zod.coerce.string()
+})
+
+export const SendMessageBody = zod.object({
+  "content": zod.string()
+})
+
+export const SendMessageResponse = zod.object({
+  "id": zod.number(),
+  "senderId": zod.string(),
+  "receiverId": zod.string(),
+  "content": zod.string(),
+  "readAt": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Mark conversation as read
+ */
+export const MarkMessagesReadParams = zod.object({
+  "userId": zod.coerce.string()
+})
+
+export const MarkMessagesReadResponse = zod.unknown()
+
+

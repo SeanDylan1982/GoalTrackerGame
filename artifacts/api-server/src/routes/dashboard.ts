@@ -1,106 +1,63 @@
 import { Router, type IRouter } from "express";
-import { sql, desc, gte, eq } from "drizzle-orm";
-import {
-  db,
-  activitiesTable,
-  sessionsTable,
-  achievementsTable,
-  userAchievementsTable,
-  goalsTable,
-} from "@workspace/db";
+import { sql, desc, gte, eq, and } from "drizzle-orm";
+import { db, activitiesTable, sessionsTable, achievementsTable, userAchievementsTable, goalsTable } from "@workspace/db";
 import { getOrCreateProfile, serializeProfile } from "./profile";
 
 const router: IRouter = Router();
 
-router.get("/dashboard/summary", async (_req, res): Promise<void> => {
-  const profile = await getOrCreateProfile();
+router.get("/dashboard/summary", async (req, res): Promise<void> => {
+  if (!req.isAuthenticated()) { res.status(401).json({ error: "Unauthorized" }); return; }
+  const userId = req.user.id;
 
-  // Today's date string
+  const profile = await getOrCreateProfile(userId);
   const today = new Date().toISOString().split("T")[0];
 
-  // Recent sessions with activity info
-  const recentSessionsRaw = await db
-    .select()
-    .from(sessionsTable)
+  const recentSessionsRaw = await db.select().from(sessionsTable)
+    .where(eq(sessionsTable.userId, userId))
     .orderBy(desc(sessionsTable.date), desc(sessionsTable.createdAt))
     .limit(10);
 
   const activityIds = [...new Set(recentSessionsRaw.map((s) => s.activityId))];
-  let activityMap = new Map<number, { name: string; icon: string; color: string; unit: string }>();
+  let activityMap = new Map<number, any>();
   if (activityIds.length > 0) {
-    const activities = await db
-      .select()
-      .from(activitiesTable)
+    const activities = await db.select().from(activitiesTable)
       .where(sql`${activitiesTable.id} = ANY(ARRAY[${sql.raw(activityIds.join(","))}]::int[])`);
     activityMap = new Map(activities.map((a) => [a.id, a]));
   }
 
   const recentSessions = recentSessionsRaw.map((s) => {
     const act = activityMap.get(s.activityId);
-    return {
-      ...s,
-      activityName: act?.name ?? "Unknown",
-      activityIcon: act?.icon ?? "🎯",
-      activityColor: act?.color ?? "#6366f1",
-      activityUnit: act?.unit ?? "sessions",
-      value: parseFloat(s.value),
-    };
+    return { ...s, activityName: act?.name ?? "Unknown", activityIcon: act?.icon ?? "🎯", activityColor: act?.color ?? "#6366f1", activityUnit: act?.unit ?? "sessions", value: parseFloat(s.value) };
   });
 
-  // Top activities by total sessions
-  const topActivities = await db
-    .select()
-    .from(activitiesTable)
+  const topActivities = await db.select().from(activitiesTable)
+    .where(eq(activitiesTable.userId, userId))
     .orderBy(desc(activitiesTable.totalSessions))
     .limit(5);
 
-  // Daily XP for last 7 days
   const sevenDaysAgo = new Date();
   sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 6);
   const weekStartDate = sevenDaysAgo.toISOString().split("T")[0];
 
   const dailyXpRaw = await db
-    .select({
-      date: sessionsTable.date,
-      xp: sql<number>`COALESCE(SUM(xp_earned), 0)::int`,
-    })
+    .select({ date: sessionsTable.date, xp: sql<number>`COALESCE(SUM(xp_earned), 0)::int` })
     .from(sessionsTable)
-    .where(gte(sessionsTable.date, weekStartDate))
+    .where(and(eq(sessionsTable.userId, userId), gte(sessionsTable.date, weekStartDate)))
     .groupBy(sessionsTable.date);
 
   const xpByDate = new Map(dailyXpRaw.map((r) => [r.date, r.xp]));
-
-  // Build 7-day array (fill missing dates with 0)
   const dailyXp = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date();
-    d.setDate(d.getDate() - (6 - i));
+    const d = new Date(); d.setDate(d.getDate() - (6 - i));
     const dateStr = d.toISOString().split("T")[0];
     return { date: dateStr, xp: xpByDate.get(dateStr) ?? 0 };
   });
 
   const weeklyXp = dailyXp.reduce((sum, d) => sum + d.xp, 0);
 
-  // Achievement counts
-  const totalAchievementsCount = await db
-    .select({ count: sql<number>`count(*)::int` })
-    .from(achievementsTable);
-  const unlockedAchievementsCount = await db
-    .select({ count: sql<number>`count(*)::int` })
-    .from(userAchievementsTable);
-
-  // Active goals count
-  const activeGoalsResult = await db
-    .select({ count: sql<number>`count(*)::int` })
-    .from(goalsTable)
-    .where(eq(goalsTable.status, "active"));
-  const activeGoalsCount = activeGoalsResult[0]?.count ?? 0;
-
-  // Has the user logged anything today?
-  const todaySessionsResult = await db
-    .select({ count: sql<number>`count(*)::int` })
-    .from(sessionsTable)
-    .where(eq(sessionsTable.date, today));
-  const todayHasSession = (todaySessionsResult[0]?.count ?? 0) > 0;
+  const [totalAch] = await db.select({ count: sql<number>`count(*)::int` }).from(achievementsTable);
+  const [unlockedAch] = await db.select({ count: sql<number>`count(*)::int` }).from(userAchievementsTable).where(eq(userAchievementsTable.userId, userId));
+  const [activeGoalsResult] = await db.select({ count: sql<number>`count(*)::int` }).from(goalsTable).where(and(eq(goalsTable.userId, userId), eq(goalsTable.status, "active")));
+  const [todayResult] = await db.select({ count: sql<number>`count(*)::int` }).from(sessionsTable).where(and(eq(sessionsTable.userId, userId), eq(sessionsTable.date, today)));
 
   res.json({
     profile: serializeProfile(profile),
@@ -108,10 +65,10 @@ router.get("/dashboard/summary", async (_req, res): Promise<void> => {
     topActivities,
     weeklyXp,
     dailyXp,
-    activeGoalsCount,
-    todayHasSession,
-    unlockedAchievementsCount: unlockedAchievementsCount[0]?.count ?? 0,
-    totalAchievementsCount: totalAchievementsCount[0]?.count ?? 0,
+    activeGoalsCount: activeGoalsResult?.count ?? 0,
+    todayHasSession: (todayResult?.count ?? 0) > 0,
+    unlockedAchievementsCount: unlockedAch?.count ?? 0,
+    totalAchievementsCount: totalAch?.count ?? 0,
   });
 });
 

@@ -143,7 +143,15 @@ export const GetActivityStatsResponse = zod.object({
   "xpEarned": zod.number(),
   "date": zod.coerce.date(),
   "createdAt": zod.coerce.date()
-}))
+})),
+  "heatmap": zod.array(zod.object({
+  "date": zod.coerce.date(),
+  "count": zod.number(),
+  "xp": zod.number()
+})).describe('Daily activity counts for the past year, for rendering a heatmap'),
+  "personalBestValue": zod.number().nullable().describe('Highest single-session value logged'),
+  "personalBestDuration": zod.number().nullable().describe('Longest single session in minutes'),
+  "personalBestXp": zod.number().nullable().describe('Most XP earned in a single session')
 })
 
 
@@ -201,6 +209,9 @@ export const CreateSessionResponse = zod.object({
   "createdAt": zod.coerce.date()
 }),
   "xpEarned": zod.number(),
+  "baseXp": zod.number().describe('XP before multiplier and combo'),
+  "streakMultiplier": zod.number().describe('Multiplier applied due to streak (1.0, 1.25, 1.5, or 2.0)'),
+  "comboBonus": zod.number().describe('Bonus XP for logging a different activity on same day'),
   "newLevel": zod.number(),
   "leveledUp": zod.boolean(),
   "newAchievements": zod.array(zod.object({
@@ -406,6 +417,12 @@ export const GetDashboardSummaryResponse = zod.object({
   "createdAt": zod.coerce.date()
 })),
   "weeklyXp": zod.number().describe('XP earned this week'),
+  "dailyXp": zod.array(zod.object({
+  "date": zod.coerce.date(),
+  "xp": zod.number()
+})).describe('XP earned each day for the past 7 days'),
+  "activeGoalsCount": zod.number().describe('Number of active (non-completed) goals'),
+  "todayHasSession": zod.boolean().describe('Whether the user has logged at least one session today'),
   "unlockedAchievementsCount": zod.number(),
   "totalAchievementsCount": zod.number()
 })

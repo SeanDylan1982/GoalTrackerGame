@@ -12,6 +12,12 @@ import type { Session } from './session';
 export interface SessionResult {
   session: Session;
   xpEarned: number;
+  /** XP before multiplier and combo */
+  baseXp: number;
+  /** Multiplier applied due to streak (1.0, 1.25, 1.5, or 2.0) */
+  streakMultiplier: number;
+  /** Bonus XP for logging a different activity on same day */
+  comboBonus: number;
   newLevel: number;
   leveledUp: boolean;
   newAchievements: Achievement[];

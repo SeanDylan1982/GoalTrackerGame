@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { Activity } from './activity';
+import type { DashboardSummaryDailyXpItem } from './dashboardSummaryDailyXpItem';
 import type { Profile } from './profile';
 import type { Session } from './session';
 
@@ -15,6 +16,12 @@ export interface DashboardSummary {
   topActivities: Activity[];
   /** XP earned this week */
   weeklyXp: number;
+  /** XP earned each day for the past 7 days */
+  dailyXp: DashboardSummaryDailyXpItem[];
+  /** Number of active (non-completed) goals */
+  activeGoalsCount: number;
+  /** Whether the user has logged at least one session today */
+  todayHasSession: boolean;
   unlockedAchievementsCount: number;
   totalAchievementsCount: number;
 }

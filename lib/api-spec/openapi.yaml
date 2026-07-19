@@ -385,7 +385,7 @@ components:
 
     ActivityStats:
       type: object
-      required: [activityId, totalSessions, totalValue, totalXpEarned, currentStreak, longestStreak, averageValue, recentSessions]
+      required: [activityId, totalSessions, totalValue, totalXpEarned, currentStreak, longestStreak, averageValue, recentSessions, heatmap, personalBestValue, personalBestDuration, personalBestXp]
       properties:
         activityId:
           type: integer
@@ -405,6 +405,29 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/Session"
+        heatmap:
+          type: array
+          description: "Daily activity counts for the past year, for rendering a heatmap"
+          items:
+            type: object
+            required: [date, count, xp]
+            properties:
+              date:
+                type: string
+                format: date
+              count:
+                type: integer
+              xp:
+                type: integer
+        personalBestValue:
+          type: ["number", "null"]
+          description: "Highest single-session value logged"
+        personalBestDuration:
+          type: ["integer", "null"]
+          description: "Longest single session in minutes"
+        personalBestXp:
+          type: ["integer", "null"]
+          description: "Most XP earned in a single session"
 
     Session:
       type: object
@@ -456,12 +479,21 @@ components:
 
     SessionResult:
       type: object
-      required: [session, xpEarned, newLevel, leveledUp, newAchievements, profile]
+      required: [session, xpEarned, baseXp, streakMultiplier, comboBonus, newLevel, leveledUp, newAchievements, profile]
       properties:
         session:
           $ref: "#/components/schemas/Session"
         xpEarned:
           type: integer
+        baseXp:
+          type: integer
+          description: "XP before multiplier and combo"
+        streakMultiplier:
+          type: number
+          description: "Multiplier applied due to streak (1.0, 1.25, 1.5, or 2.0)"
+        comboBonus:
+          type: integer
+          description: "Bonus XP for logging a different activity on same day"
         newLevel:
           type: integer
         leveledUp:
@@ -602,7 +634,7 @@ components:
 
     DashboardSummary:
       type: object
-      required: [profile, recentSessions, topActivities, weeklyXp, unlockedAchievementsCount, totalAchievementsCount]
+      required: [profile, recentSessions, topActivities, weeklyXp, dailyXp, activeGoalsCount, todayHasSession, unlockedAchievementsCount, totalAchievementsCount]
       properties:
         profile:
           $ref: "#/components/schemas/Profile"
@@ -617,6 +649,24 @@ components:
         weeklyXp:
           type: integer
           description: "XP earned this week"
+        dailyXp:
+          type: array
+          description: "XP earned each day for the past 7 days"
+          items:
+            type: object
+            required: [date, xp]
+            properties:
+              date:
+                type: string
+                format: date
+              xp:
+                type: integer
+        activeGoalsCount:
+          type: integer
+          description: "Number of active (non-completed) goals"
+        todayHasSession:
+          type: boolean
+          description: "Whether the user has logged at least one session today"
         unlockedAchievementsCount:
           type: integer
         totalAchievementsCount:

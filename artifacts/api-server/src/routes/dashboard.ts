@@ -1,11 +1,12 @@
 import { Router, type IRouter } from "express";
-import { sql, desc, gte } from "drizzle-orm";
+import { sql, desc, gte, eq } from "drizzle-orm";
 import {
   db,
   activitiesTable,
   sessionsTable,
   achievementsTable,
   userAchievementsTable,
+  goalsTable,
 } from "@workspace/db";
 import { getOrCreateProfile, serializeProfile } from "./profile";
 
@@ -13,6 +14,9 @@ const router: IRouter = Router();
 
 router.get("/dashboard/summary", async (_req, res): Promise<void> => {
   const profile = await getOrCreateProfile();
+
+  // Today's date string
+  const today = new Date().toISOString().split("T")[0];
 
   // Recent sessions with activity info
   const recentSessionsRaw = await db
@@ -50,16 +54,31 @@ router.get("/dashboard/summary", async (_req, res): Promise<void> => {
     .orderBy(desc(activitiesTable.totalSessions))
     .limit(5);
 
-  // Weekly XP: sum of xpEarned for sessions in the last 7 days
+  // Daily XP for last 7 days
   const sevenDaysAgo = new Date();
-  sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+  sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 6);
   const weekStartDate = sevenDaysAgo.toISOString().split("T")[0];
 
-  const weeklyXpResult = await db
-    .select({ total: sql<number>`COALESCE(SUM(xp_earned), 0)::int` })
+  const dailyXpRaw = await db
+    .select({
+      date: sessionsTable.date,
+      xp: sql<number>`COALESCE(SUM(xp_earned), 0)::int`,
+    })
     .from(sessionsTable)
-    .where(gte(sessionsTable.date, weekStartDate));
-  const weeklyXp = weeklyXpResult[0]?.total ?? 0;
+    .where(gte(sessionsTable.date, weekStartDate))
+    .groupBy(sessionsTable.date);
+
+  const xpByDate = new Map(dailyXpRaw.map((r) => [r.date, r.xp]));
+
+  // Build 7-day array (fill missing dates with 0)
+  const dailyXp = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date();
+    d.setDate(d.getDate() - (6 - i));
+    const dateStr = d.toISOString().split("T")[0];
+    return { date: dateStr, xp: xpByDate.get(dateStr) ?? 0 };
+  });
+
+  const weeklyXp = dailyXp.reduce((sum, d) => sum + d.xp, 0);
 
   // Achievement counts
   const totalAchievementsCount = await db
@@ -69,11 +88,28 @@ router.get("/dashboard/summary", async (_req, res): Promise<void> => {
     .select({ count: sql<number>`count(*)::int` })
     .from(userAchievementsTable);
 
+  // Active goals count
+  const activeGoalsResult = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(goalsTable)
+    .where(eq(goalsTable.status, "active"));
+  const activeGoalsCount = activeGoalsResult[0]?.count ?? 0;
+
+  // Has the user logged anything today?
+  const todaySessionsResult = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(sessionsTable)
+    .where(eq(sessionsTable.date, today));
+  const todayHasSession = (todaySessionsResult[0]?.count ?? 0) > 0;
+
   res.json({
     profile: serializeProfile(profile),
     recentSessions,
     topActivities,
     weeklyXp,
+    dailyXp,
+    activeGoalsCount,
+    todayHasSession,
     unlockedAchievementsCount: unlockedAchievementsCount[0]?.count ?? 0,
     totalAchievementsCount: totalAchievementsCount[0]?.count ?? 0,
   });

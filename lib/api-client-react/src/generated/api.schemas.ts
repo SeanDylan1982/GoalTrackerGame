@@ -38,6 +38,12 @@ export interface ActivityUpdate {
   color?: string;
 }
 
+export type ActivityStatsHeatmapItem = {
+  date: string;
+  count: number;
+  xp: number;
+};
+
 export interface Session {
   id: number;
   activityId: number;
@@ -64,6 +70,23 @@ export interface ActivityStats {
   longestStreak: number;
   averageValue: number;
   recentSessions: Session[];
+  /** Daily activity counts for the past year, for rendering a heatmap */
+  heatmap: ActivityStatsHeatmapItem[];
+  /**
+     * Highest single-session value logged
+     * @nullable
+     */
+  personalBestValue: number | null;
+  /**
+     * Longest single session in minutes
+     * @nullable
+     */
+  personalBestDuration: number | null;
+  /**
+     * Most XP earned in a single session
+     * @nullable
+     */
+  personalBestXp: number | null;
 }
 
 export interface SessionInput {
@@ -103,6 +126,12 @@ export interface Profile {
 export interface SessionResult {
   session: Session;
   xpEarned: number;
+  /** XP before multiplier and combo */
+  baseXp: number;
+  /** Multiplier applied due to streak (1.0, 1.25, 1.5, or 2.0) */
+  streakMultiplier: number;
+  /** Bonus XP for logging a different activity on same day */
+  comboBonus: number;
   newLevel: number;
   leveledUp: boolean;
   newAchievements: Achievement[];
@@ -155,12 +184,23 @@ export interface Goal {
   adoptedAt: string;
 }
 
+export type DashboardSummaryDailyXpItem = {
+  date: string;
+  xp: number;
+};
+
 export interface DashboardSummary {
   profile: Profile;
   recentSessions: Session[];
   topActivities: Activity[];
   /** XP earned this week */
   weeklyXp: number;
+  /** XP earned each day for the past 7 days */
+  dailyXp: DashboardSummaryDailyXpItem[];
+  /** Number of active (non-completed) goals */
+  activeGoalsCount: number;
+  /** Whether the user has logged at least one session today */
+  todayHasSession: boolean;
   unlockedAchievementsCount: number;
   totalAchievementsCount: number;
 }

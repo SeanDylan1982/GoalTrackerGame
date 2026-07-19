@@ -122,7 +122,18 @@ router.get("/activities/:id/stats", async (req, res): Promise<void> => {
   const totalXpEarned = sessionRows.reduce((sum, s) => sum + s.xpEarned, 0);
   const averageValue = totalSessions > 0 ? totalValue / totalSessions : 0;
 
-  // Compute streaks
+  // Personal bests
+  let personalBestValue: number | null = null;
+  let personalBestDuration: number | null = null;
+  let personalBestXp: number | null = null;
+  for (const s of sessionRows) {
+    const v = parseFloat(s.value);
+    if (personalBestValue === null || v > personalBestValue) personalBestValue = v;
+    if (personalBestDuration === null || s.durationMinutes > personalBestDuration) personalBestDuration = s.durationMinutes;
+    if (personalBestXp === null || s.xpEarned > personalBestXp) personalBestXp = s.xpEarned;
+  }
+
+  // Compute streaks from all session dates
   const dates = sessionRows.map((s) => s.date).sort();
   let currentStreak = 0;
   let longestStreak = 0;
@@ -142,7 +153,6 @@ router.get("/activities/:id/stats", async (req, res): Promise<void> => {
     longestStreak = Math.max(longestStreak, streak);
   }
 
-  // Check if last date was today or yesterday for currentStreak
   if (uniqueDates.length > 0) {
     const lastDate = new Date(uniqueDates[uniqueDates.length - 1]);
     const today = new Date();
@@ -153,21 +163,34 @@ router.get("/activities/:id/stats", async (req, res): Promise<void> => {
     currentStreak = diffDays <= 1 ? streak : 0;
   }
 
-  const recentSessions = await db
-    .select()
-    .from(sessionsTable)
-    .where(eq(sessionsTable.activityId, id))
-    .orderBy(sql`${sessionsTable.date} desc`)
-    .limit(10);
+  // Heatmap: aggregate by date for the past 365 days
+  const yearAgo = new Date();
+  yearAgo.setFullYear(yearAgo.getFullYear() - 1);
+  const yearAgoStr = yearAgo.toISOString().split("T")[0];
 
-  const enriched = recentSessions.map((s) => ({
-    ...s,
-    activityName: activity.name,
-    activityIcon: activity.icon,
-    activityColor: activity.color,
-    activityUnit: activity.unit,
-    value: parseFloat(s.value),
-  }));
+  const heatmapMap = new Map<string, { count: number; xp: number }>();
+  for (const s of sessionRows) {
+    if (s.date < yearAgoStr) continue;
+    const existing = heatmapMap.get(s.date) ?? { count: 0, xp: 0 };
+    heatmapMap.set(s.date, { count: existing.count + 1, xp: existing.xp + s.xpEarned });
+  }
+  const heatmap = Array.from(heatmapMap.entries())
+    .map(([date, { count, xp }]) => ({ date, count, xp }))
+    .sort((a, b) => a.date.localeCompare(b.date));
+
+  // Recent 20 sessions (enriched)
+  const recentSessions = sessionRows
+    .slice()
+    .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.getTime() - a.createdAt.getTime())
+    .slice(0, 20)
+    .map((s) => ({
+      ...s,
+      activityName: activity.name,
+      activityIcon: activity.icon,
+      activityColor: activity.color,
+      activityUnit: activity.unit,
+      value: parseFloat(s.value),
+    }));
 
   res.json({
     activityId: id,
@@ -177,7 +200,11 @@ router.get("/activities/:id/stats", async (req, res): Promise<void> => {
     currentStreak,
     longestStreak,
     averageValue,
-    recentSessions: enriched,
+    recentSessions,
+    heatmap,
+    personalBestValue,
+    personalBestDuration,
+    personalBestXp,
   });
 });
 

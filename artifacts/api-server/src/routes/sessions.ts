@@ -17,6 +17,7 @@ import {
   calculateXp,
   computeNewStreak,
   levelFromXp,
+  streakMultiplier,
 } from "../lib/gamification";
 import { getOrCreateProfile, serializeProfile } from "./profile";
 
@@ -91,7 +92,6 @@ router.get("/sessions", async (req, res): Promise<void> => {
     .orderBy(desc(sessionsTable.date), desc(sessionsTable.createdAt))
     .limit(limit);
 
-  // Enrich with activity details
   const activityIds = [...new Set(sessions.map((s) => s.activityId))];
   const activities =
     activityIds.length > 0
@@ -140,9 +140,27 @@ router.post("/sessions", async (req, res): Promise<void> => {
   }
 
   const profile = await getOrCreateProfile();
-  const xpEarned = calculateXp(value, durationMinutes);
 
-  // Insert session
+  // ── Streak multiplier ────────────────────────────────────────────────────
+  // Use CURRENT streak (before updating it) to reward the ongoing streak
+  const mult = streakMultiplier(profile.currentStreak);
+  const baseXp = calculateXp(value, durationMinutes);
+  const multipliedXp = calculateXp(value, durationMinutes, mult);
+
+  // ── Combo bonus ──────────────────────────────────────────────────────────
+  // +15 XP if the user logged a DIFFERENT activity on the same date today
+  const todaySessions = await db
+    .select({ activityId: sessionsTable.activityId })
+    .from(sessionsTable)
+    .where(and(eq(sessionsTable.date, date)));
+
+  const todayActivityIds = new Set(todaySessions.map((s) => s.activityId));
+  todayActivityIds.delete(activityId); // exclude current activity
+  const comboBonus = todayActivityIds.size > 0 ? 15 : 0;
+
+  const xpEarned = multipliedXp + comboBonus;
+
+  // Insert session (store base XP; profile gets total)
   const [session] = await db
     .insert(sessionsTable)
     .values({
@@ -227,6 +245,9 @@ router.post("/sessions", async (req, res): Promise<void> => {
   res.status(201).json({
     session: enrichedSession,
     xpEarned: xpEarned + achievementXp,
+    baseXp,
+    streakMultiplier: mult,
+    comboBonus,
     newLevel,
     leveledUp,
     newAchievements,

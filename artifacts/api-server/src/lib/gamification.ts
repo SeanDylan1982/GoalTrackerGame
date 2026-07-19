@@ -7,12 +7,31 @@
  * - 10 base XP
  * - 1 XP per 5 minutes of duration
  * - 2 XP per unit of value (capped at 50 bonus XP)
+ * - Multiplied by the streak multiplier
  */
-export function calculateXp(value: number, durationMinutes: number): number {
+export function calculateXp(
+  value: number,
+  durationMinutes: number,
+  multiplier = 1.0
+): number {
   const base = 10;
   const durationBonus = Math.floor(durationMinutes / 5);
   const valueBonus = Math.min(Math.floor(value * 2), 50);
-  return base + durationBonus + valueBonus;
+  return Math.round((base + durationBonus + valueBonus) * multiplier);
+}
+
+/**
+ * Streak multiplier: longer streaks earn more XP per session.
+ *  1–6 days  → 1.0×
+ *  7–13 days → 1.25×
+ * 14–29 days → 1.5×
+ * 30+ days   → 2.0×
+ */
+export function streakMultiplier(streak: number): number {
+  if (streak >= 30) return 2.0;
+  if (streak >= 14) return 1.5;
+  if (streak >= 7) return 1.25;
+  return 1.0;
 }
 
 /**

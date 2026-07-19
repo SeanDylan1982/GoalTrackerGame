@@ -5,6 +5,7 @@
  * Gamified activity progress tracker API
  * OpenAPI spec version: 0.1.0
  */
+import type { ActivityStatsHeatmapItem } from './activityStatsHeatmapItem';
 import type { Session } from './session';
 
 export interface ActivityStats {
@@ -16,4 +17,21 @@ export interface ActivityStats {
   longestStreak: number;
   averageValue: number;
   recentSessions: Session[];
+  /** Daily activity counts for the past year, for rendering a heatmap */
+  heatmap: ActivityStatsHeatmapItem[];
+  /**
+     * Highest single-session value logged
+     * @nullable
+     */
+  personalBestValue: number | null;
+  /**
+     * Longest single session in minutes
+     * @nullable
+     */
+  personalBestDuration: number | null;
+  /**
+     * Most XP earned in a single session
+     * @nullable
+     */
+  personalBestXp: number | null;
 }
